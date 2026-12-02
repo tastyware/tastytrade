@@ -1,3 +1,5 @@
+from urllib.parse import quote
+
 from tastytrade.session import Session
 from tastytrade.utils import TastytradeData
 
@@ -19,7 +21,7 @@ async def symbol_search(session: Session, symbol: str) -> list[SymbolData]:
     :param session: active user session to use
     :param symbol: search phrase
     """
-    symbol = symbol.replace("/", "%2F")
+    symbol = quote(symbol, safe="")
     response = await session._client.get(f"/symbols/search/{symbol}")
     if response.status_code // 100 != 2:
         # here it doesn't really make sense to throw an exception
