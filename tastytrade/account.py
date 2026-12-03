@@ -770,10 +770,7 @@ class Account(TastytradeData):
 
         :param session: the session to use for the request.
         """
-        data = await session._get(
-            f"/accounts/{self.account_number}/orders/live",
-            headers=session.order_headers,
-        )
+        data = await session._get(f"/accounts/{self.account_number}/orders/live")
         return [PlacedOrder(**i) for i in data["items"]]
 
     async def get_live_complex_orders(
@@ -785,8 +782,7 @@ class Account(TastytradeData):
         :param session: the session to use for the request.
         """
         data = await session._get(
-            f"/accounts/{self.account_number}/complex-orders/live",
-            headers=session.order_headers,
+            f"/accounts/{self.account_number}/complex-orders/live"
         )
         return [PlacedComplexOrder(**i) for i in data["items"]]
 
@@ -800,8 +796,7 @@ class Account(TastytradeData):
         :param order_id: the ID of the order to fetch.
         """
         data = await session._get(
-            f"/accounts/{self.account_number}/complex-orders/{order_id}",
-            headers=session.order_headers,
+            f"/accounts/{self.account_number}/complex-orders/{order_id}"
         )
         return PlacedComplexOrder(**data)
 
@@ -812,10 +807,7 @@ class Account(TastytradeData):
         :param session: the session to use for the request.
         :param order_id: the ID of the order to fetch.
         """
-        data = await session._get(
-            f"/accounts/{self.account_number}/orders/{order_id}",
-            headers=session.order_headers,
-        )
+        data = await session._get(f"/accounts/{self.account_number}/orders/{order_id}")
         return PlacedOrder(**data)
 
     async def delete_complex_order(self, session: Session, order_id: int) -> None:
@@ -826,8 +818,7 @@ class Account(TastytradeData):
         :param order_id: the ID of the order to delete.
         """
         await session._delete(
-            f"/accounts/{self.account_number}/complex-orders/{order_id}",
-            headers=session.order_headers,
+            f"/accounts/{self.account_number}/complex-orders/{order_id}"
         )
 
     async def delete_order(self, session: Session, order_id: int) -> None:
@@ -837,10 +828,7 @@ class Account(TastytradeData):
         :param session: the session to use for the request.
         :param order_id: the ID of the order to delete.
         """
-        await session._delete(
-            f"/accounts/{self.account_number}/orders/{order_id}",
-            headers=session.order_headers,
-        )
+        await session._delete(f"/accounts/{self.account_number}/orders/{order_id}")
 
     async def get_order_history(
         self,
@@ -900,10 +888,7 @@ class Account(TastytradeData):
             "end-at": end_at,
         }
         return await session._paginate(
-            PlacedOrder,
-            f"/accounts/{self.account_number}/orders",
-            params,
-            session.order_headers,
+            PlacedOrder, f"/accounts/{self.account_number}/orders", params
         )
 
     async def get_complex_order_history(
@@ -922,7 +907,6 @@ class Account(TastytradeData):
             PlacedComplexOrder,
             f"/accounts/{self.account_number}/complex-orders",
             params,
-            session.order_headers,
         )
 
     @overload
@@ -969,7 +953,7 @@ class Account(TastytradeData):
         if dry_run:
             url += "/dry-run"
         json = order.model_dump_json(exclude_none=True, by_alias=True)
-        data = await session._post(url, data=json, headers=session.order_headers)
+        data = await session._post(url, data=json)
         if dry_run:
             return PlacedOrderResponse[UnplacedOrder](**data)
         model_class = PLACED_TYPES.get(order.order_type, PlacedOrder)
@@ -987,11 +971,7 @@ class Account(TastytradeData):
         url = f"/accounts/{self.account_number}/orders/dry-run"
         json = order.model_dump_json(exclude_none=True, by_alias=True)
         await session.refresh()
-        response = await session._client.post(
-            url,
-            data=json,  # type: ignore
-            headers=session.order_headers,
-        )
+        response = await session._client.post(url, data=json)  # type: ignore
         data = response.json()["data"]["buying-power-effect"]
         return BuyingPowerEffect(**data)
 
@@ -1034,7 +1014,7 @@ class Account(TastytradeData):
         if dry_run:
             url += "/dry-run"
         json = order.model_dump_json(exclude_none=True, by_alias=True)
-        data = await session._post(url, data=json, headers=session.order_headers)
+        data = await session._post(url, data=json)
         if dry_run:
             return PlacedComplexOrderResponse[UnplacedComplexOrder](**data)
         model_class = PLACED_COMPLEX_TYPES.get(type(order), PlacedComplexOrder)
@@ -1081,7 +1061,6 @@ class Account(TastytradeData):
             data=new_order.model_dump_json(
                 exclude={"legs"}, exclude_none=True, by_alias=True
             ),
-            headers=session.order_headers,
         )
         model_class = PLACED_TYPES.get(new_order.order_type, PlacedOrder)
         return model_class(**data)
