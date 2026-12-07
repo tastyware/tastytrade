@@ -764,14 +764,24 @@ class Account(TastytradeData):
         )
         return MarginReport(**data)
 
-    async def get_live_orders(self, session: Session) -> list[PlacedOrder]:
+    async def get_live_orders(
+        self,
+        session: Session,
+        per_page: int = 200,
+        page_offset: int | None = None,
+    ) -> list[PlacedOrder]:
         """
         Get orders placed today for the account.
 
         :param session: the session to use for the request.
+        :param per_page: the number of results to return per page.
+        :param page_offset:
+            provide a specific page to get; if None, get all pages
         """
-        data = await session._get(f"/accounts/{self.account_number}/orders/live")
-        return [PlacedOrder(**i) for i in data["items"]]
+        params = {"per-page": per_page, "page-offset": page_offset}
+        return await session._paginate(
+            PlacedOrder, f"/accounts/{self.account_number}/orders/live", params
+        )
 
     async def get_live_complex_orders(
         self, session: Session

@@ -4,7 +4,7 @@ API_URL = "https://api.tastyworks.com"
 API_VERSION = "20261012"
 CERT_URL = "https://api.cert.tastyworks.com"
 PAPER_URL = "https://tastyware.dev/api"
-VERSION = "13.2.3"
+VERSION = "13.2.4"
 
 __version__ = VERSION
 version_str: str = f"tastyware/tastytrade:v{VERSION}"
