@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Self, cast, overload
 
@@ -764,14 +764,24 @@ class Account(TastytradeData):
         )
         return MarginReport(**data)
 
-    async def get_live_orders(self, session: Session) -> list[PlacedOrder]:
+    async def get_live_orders(
+        self,
+        session: Session,
+        per_page: int = 200,
+        page_offset: int | None = None,
+    ) -> list[PlacedOrder]:
         """
         Get orders placed today for the account.
 
         :param session: the session to use for the request.
+        :param per_page: the number of results to return per page.
+        :param page_offset:
+            provide a specific page to get; if None, get all pages
         """
-        data = await session._get(f"/accounts/{self.account_number}/orders/live")
-        return [PlacedOrder(**i) for i in data["items"]]
+        params = {"per-page": per_page, "page-offset": page_offset}
+        return await session._paginate(
+            PlacedOrder, f"/accounts/{self.account_number}/orders/live", params
+        )
 
     async def get_live_complex_orders(
         self, session: Session
@@ -852,7 +862,10 @@ class Account(TastytradeData):
         :param per_page: the number of results to return per page.
         :param page_offset:
             provide a specific page to get; if None, get all pages
-        :param start_date: the start date of orders to query.
+        :param start_date:
+            the start date of orders to query. If neither this nor ``start_at`` is
+            given, defaults to the day before the account was opened, so all orders
+            are returned.
         :param end_date: the end date of orders to query.
         :param underlying_symbol: underlying symbol to filter by.
         :param statuses: a list of statuses to filter by.
@@ -865,6 +878,10 @@ class Account(TastytradeData):
         :param end_at:
             datetime end range for filtering transactions in full date-time.
         """
+        if start_date is None and start_at is None:
+            # The API requires a start date. The day before opening covers every order,
+            # since dates are matched in US Eastern time and opened_at is in UTC.
+            start_date = self.opened_at.date() - timedelta(days=1)
         params = {
             "per-page": per_page,
             "page-offset": page_offset,
