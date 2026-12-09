@@ -60,7 +60,7 @@ class Instrument(TastytradeData):
 
 class MarketData(TastytradeData):
     """
-    Dataclass containing life market data for a symbol.
+    Dataclass containing live market data for a symbol.
     """
 
     symbol: str

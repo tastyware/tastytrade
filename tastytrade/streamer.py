@@ -497,9 +497,7 @@ class DXLinkStreamer(AsyncContextManagerMixin):
             "type": "CHANNEL_REQUEST",
             "channel": self._channels[event_type],
             "service": "FEED",
-            "parameters": {
-                "contract": "AUTO",
-            },
+            "parameters": {"contract": "AUTO"},
         }
         logger.debug("sending subscription: %s", message)
         await self._websocket.send_json(message)

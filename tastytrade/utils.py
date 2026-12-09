@@ -225,7 +225,24 @@ class TastytradeError(Exception):
     An internal error raised by the Tastytrade SDK.
     """
 
-    pass
+    def __init__(
+        self,
+        *args: Any,
+        status_code: int | None = None,
+    ) -> None:
+        super().__init__(*args)
+        #: the status code is exposed for API errors
+        self.status_code = status_code
+
+    @property
+    def transient(self) -> bool:
+        """
+        Whether the error is a transient web error (5XX or 429) that could
+        potentially be retried.
+        """
+        return self.status_code is not None and (
+            self.status_code // 100 == 5 or self.status_code == 429
+        )
 
 
 def _dasherize(s: str) -> str:
@@ -262,9 +279,14 @@ def validate_response(response: Response) -> None:
         try:
             json: dict[str, Any] = response.json()
         except JSONDecodeError as e:
-            raise TastytradeError(f"Couldn't parse response: {response.text}") from e
+            raise TastytradeError(
+                f"Couldn't parse response: {response.text}",
+                status_code=response.status_code,
+            ) from e
         if not (content := json.get("error")):
-            raise TastytradeError(f"Couldn't parse response: {json}")
+            raise TastytradeError(
+                f"Couldn't parse response: {json}", status_code=response.status_code
+            )
         errors = content.get("errors") or [content]
         message = ""
         for error in errors:
@@ -275,7 +297,7 @@ def validate_response(response: Response) -> None:
             else:
                 logger.debug(f"Unknown error type: {error}")
 
-        raise TastytradeError(message)
+        raise TastytradeError(message, status_code=response.status_code)
 
 
 def validate_and_parse(response: Response) -> dict[str, Any]:
@@ -288,7 +310,9 @@ def validate_and_parse(response: Response) -> dict[str, Any]:
     validate_response(response)
     json = response.json()
     if not (data := json.get("data")):
-        raise TastytradeError(f"No data present in response: {json}")
+        raise TastytradeError(
+            f"No data present in response: {json}", status_code=response.status_code
+        )
     return cast(dict[str, Any], data)
 
 
