@@ -15,7 +15,7 @@ uv run pytest -svk 'my_test_name'
 See @Makefile (do `make lint` and `make test` if `make` is available; otherwise do the individual commands listed there)
 
 ## Testing
-Make sure you have `TT_REFRESH`, `TT_SECRET`, and `TT_ACCOUNT` environment variables set--tests require hitting the Tastytrade API. If users aren't comfortable doing this, they can open a PR anyways and tests will run with `pull_request_target` upon approval.
+Run `make test` locally before opening a PR; CI does not run the test suite. Set `TT_REFRESH`, `TT_SECRET`, and `TT_ACCOUNT` first, as tests require hitting the Tastytrade API.
 
 ## Project Structure
 - `docs/` - Main source for project information and implementation examples; prefer this for up-to-date code as SDK changes frequently.

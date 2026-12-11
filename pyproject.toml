@@ -40,7 +40,7 @@ authors = [
   {name = "Graeme Holliday", email = "graeme@tastyware.dev"},
 ]
 dependencies = [
-    "anyio>=4.12.1",
+    "anyio>=4.14.0",
     "httpx2[ws]>=2.9.0",
     "pandas-market-calendars>=5.1.1",
     "pydantic>=2.12.0",
