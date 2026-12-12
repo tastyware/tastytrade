@@ -27,11 +27,6 @@ You can install via pip/uv:
 $ pip install tastytrade
 ```
 
-You can also spin up a new project template with agent integration, helpful utilities and documentation:
-```console
-$ uvx --from tastytrade-cli bootstrap my_project
-```
-
 ## Creating a session
 
 A session object is required to authenticate your requests to the Tastytrade API. See [here](https://tastyworks-api.readthedocs.io/en/latest/sessions.html) for information on how to set up an OAuth application.

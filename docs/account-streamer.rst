@@ -11,7 +11,8 @@ Here's an example of setting up an account streamer to continuously wait for eve
 
 .. code-block:: python
 
-    from tastytrade import Account, AlertStreamer, Watchlist
+    from tastytrade import Account, AlertStreamer
+    from tastytrade.watchlists import Watchlist
 
     async with AlertStreamer(session) as streamer:
         # this is required before other kinds of subscriptions
@@ -45,7 +46,7 @@ Often, account streamer connections should be long-lived and persistent. While t
 .. code-block:: python
 
     from anyio import sleep
-    from httpx_ws import HTTPXWSException
+    from httpx2.websockets import HTTPXWSException
 
     tries, max_tries = 0, 3
     while (tries := tries + 1) <= max_tries:

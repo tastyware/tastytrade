@@ -309,7 +309,10 @@ class AlertStreamer(AsyncContextManagerMixin):
         }
         if value:
             message["value"] = value
-        logger.debug("sending alert subscription: %s", message)
+        logger.debug(
+            "sending alert subscription: %s",
+            {**message, "auth-token": "[REDACTED]"},
+        )
         event = self._subscription_state[self.request_id] = AnyioEvent()
         await self._websocket.send_json(message)
         with fail_after(10):

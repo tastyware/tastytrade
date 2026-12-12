@@ -57,11 +57,13 @@ Alternatively, :class:`~tastytrade.instruments.NestedOptionChain` and :class:`~t
 
    from tastytrade.instruments import NestedOptionChain
 
-   chain = await NestedOptionChain.get(session, 'SPY')
+   chains = await NestedOptionChain.get(session, 'SPY')
+   chain = next(c for c in chains if c.option_chain_type == 'Standard')
    print(chain.expirations[0].strikes[0])
 
 >>> Strike(strike_price=Decimal('437.0'), call='SPY   240417C00437000', put='SPY   240417P00437000', call_streamer_symbol='.SPY240417C437', put_streamer_symbol='.SPY240417P437')
 
+The endpoint returns a list because an underlying can have multiple option chains, including adjusted contracts.
 Each expiration contains a list of these strikes, which have the associated put and call symbols that can then be used to fetch option objects via :meth:`~tastytrade.instruments.Option.get_options`, as well as dxfeed symbols for use with the streamer.
 
 Placing trades

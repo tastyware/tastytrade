@@ -20,10 +20,5 @@ async def symbol_search(session: Session, symbol: str) -> list[SymbolData]:
     :param symbol: search phrase
     """
     symbol = symbol.replace("/", "%2F")
-    response = await session._client.get(f"/symbols/search/{symbol}")
-    if response.status_code // 100 != 2:
-        # here it doesn't really make sense to throw an exception
-        return []
-    else:
-        data = response.json()["data"]
-        return [SymbolData(**i) for i in data["items"]]
+    data = await session._get(f"/symbols/search/{symbol}")
+    return [SymbolData(**i) for i in data["items"]]

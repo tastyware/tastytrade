@@ -58,7 +58,7 @@ Often, streamer connections should be long-lived and persistent. While the SDK d
 .. code-block:: python
 
     from anyio import sleep
-    from httpx_ws import HTTPXWSException
+    from httpx2.websockets import HTTPXWSException
 
     tries, max_tries = 0, 3
     while (tries := tries + 1) <= max_tries:

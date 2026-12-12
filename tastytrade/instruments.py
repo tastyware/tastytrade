@@ -399,17 +399,7 @@ class Option(TradeableTastytradeData):
         return cls(**data)
 
     def _set_streamer_symbol(self) -> None:
-        if self.strike_price % 1 == 0:
-            strike = f"{self.strike_price:.0f}"
-        else:
-            strike = f"{self.strike_price:.2f}"
-            if strike[-1] == "0":
-                strike = strike[:-1]
-
-        exp = self.expiration_date.strftime("%y%m%d")
-        self.streamer_symbol = (
-            f".{self.underlying_symbol}{exp}{self.option_type.value}{strike}"
-        )
+        self.streamer_symbol = self.occ_to_streamer_symbol(self.symbol)
 
     @classmethod
     def streamer_symbol_to_occ(cls, streamer_symbol: str) -> str:
@@ -418,17 +408,18 @@ class Option(TradeableTastytradeData):
 
         :param streamer_symbol: the streamer symbol to convert
         """
-        match = re.match(r"\.([A-Z]+)(\d{6})([CP])(\d+)(\.(\d+))?", streamer_symbol)
+        match = re.fullmatch(
+            r"\.([A-Z0-9]{1,6})(\d{6})([CP])(\d{1,5})(?:\.(\d{1,3}))?",
+            streamer_symbol,
+            flags=re.ASCII,
+        )
         if match is None:
             return ""
-        symbol = match.group(1)[:6].ljust(6)
+        symbol = match.group(1).ljust(6)
         exp = match.group(2)
         option_type = match.group(3)
         strike = match.group(4).zfill(5)
-        if match.group(6) is not None:
-            decimal = str(100 * int(match.group(6))).zfill(3)
-        else:
-            decimal = "000"
+        decimal = (match.group(5) or "").ljust(3, "0")
 
         return f"{symbol}{exp}{option_type}{strike}{decimal}"
 
@@ -440,21 +431,22 @@ class Option(TradeableTastytradeData):
 
         :param occ: the OCC symbol to convert
         """
-        symbol = occ[:6].split()[0]
-        info = occ[6:]
-        match = re.match(r"(\d{6})([CP])(\d{5})(\d{3})", info)
+        if len(occ) != 21:
+            return ""
+        match = re.fullmatch(
+            r"([A-Z0-9]{1,6} *)(\d{6})([CP])(\d{8})", occ, flags=re.ASCII
+        )
         if match is None:
             return ""
-        exp = match.group(1)
-        option_type = match.group(2)
-        strike = int(match.group(3))
-        decimal = int(match.group(4))
+        symbol = match.group(1).rstrip()
+        exp = match.group(2)
+        option_type = match.group(3)
+        strike = str(int(match.group(4)[:5]))
+        decimal = match.group(4)[5:].rstrip("0")
+        if decimal:
+            strike += f".{decimal}"
 
-        res = f".{symbol}{exp}{option_type}{strike}"
-        if decimal != 0:
-            decimal_str = str(decimal / 1000.0)
-            res += decimal_str[1:]
-        return res
+        return f".{symbol}{exp}{option_type}{strike}"
 
 
 class NestedOptionChain(TastytradeData):
@@ -531,7 +523,13 @@ class FutureProduct(TastytradeData):
 
     @overload
     @classmethod
-    async def get(cls, session: Session) -> list[Self]: ...
+    async def get(
+        cls,
+        session: Session,
+        *,
+        per_page: int = 1000,
+        page_offset: int | None = 0,
+    ) -> list[Self]: ...
 
     @overload
     @classmethod
@@ -543,6 +541,9 @@ class FutureProduct(TastytradeData):
         session: Session,
         code: str | None = None,
         exchange: str = "CME",
+        *,
+        per_page: int = 1000,
+        page_offset: int | None = 0,
     ) -> Self | list[Self]:
         """
         Returns a list of FutureProduct objects available, or a single
@@ -552,13 +553,17 @@ class FutureProduct(TastytradeData):
         :param code: the product code, e.g. 'ES'
         :param exchange:
             the exchange to fetch from: 'CME', 'SMALLS', 'CFE', 'CBOED'
+        :param per_page: the number of products per page for list requests.
+        :param page_offset:
+            provide a specific page to get; if None, get all pages. Only used
+            for list requests.
         """
         if code:
             code = code.replace("/", "")
             data = await session._get(f"/instruments/future-products/{exchange}/{code}")
             return cls(**data)
-        data = await session._get("/instruments/future-products")
-        return [cls(**i) for i in data["items"]]
+        params = {"per-page": per_page, "page-offset": page_offset}
+        return await session._paginate(cls, "/instruments/future-products", params)
 
 
 class Future(TradeableTastytradeData):
@@ -679,7 +684,13 @@ class FutureOptionProduct(TastytradeData):
 
     @overload
     @classmethod
-    async def get(cls, session: Session) -> list[Self]: ...
+    async def get(
+        cls,
+        session: Session,
+        *,
+        per_page: int = 1000,
+        page_offset: int | None = 0,
+    ) -> list[Self]: ...
 
     @overload
     @classmethod
@@ -693,6 +704,9 @@ class FutureOptionProduct(TastytradeData):
         session: Session,
         root_symbol: str | None = None,
         exchange: str = "CME",
+        *,
+        per_page: int = 1000,
+        page_offset: int | None = 0,
     ) -> Self | list[Self]:
         """
         Returns a list of FutureOptionProduct objects available, or a single
@@ -701,6 +715,10 @@ class FutureOptionProduct(TastytradeData):
         :param session: the session to use for the request.
         :param root_symbol: the root symbol of the future option
         :param exchange: the exchange to get the product from
+        :param per_page: the number of products per page for list requests.
+        :param page_offset:
+            provide a specific page to get; if None, get all pages. Only used
+            for list requests.
         """
         if root_symbol:
             root_symbol = root_symbol.replace("/", "")
@@ -708,8 +726,10 @@ class FutureOptionProduct(TastytradeData):
                 f"/instruments/future-option-products/{exchange}/{root_symbol}"
             )
             return cls(**data)
-        data = await session._get("/instruments/future-option-products")
-        return [cls(**i) for i in data["items"]]
+        params = {"per-page": per_page, "page-offset": page_offset}
+        return await session._paginate(
+            cls, "/instruments/future-option-products", params
+        )
 
 
 class FutureOption(TradeableTastytradeData):

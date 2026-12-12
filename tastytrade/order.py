@@ -7,6 +7,7 @@ from typing import Any, Generic, Literal, TypeVar
 from uuid import uuid4
 
 from pydantic import (
+    AliasChoices,
     Field,
     SerializerFunctionWrapHandler,
     computed_field,
@@ -242,29 +243,32 @@ class OrderCondition(TastytradeData):
     Dataclass that represents an order condition for an order rule.
     """
 
-    id: str
+    id: str | None = None
     action: str
-    symbol: str
-    instrument_type: InstrumentType
+    symbol: str | None = None
+    instrument_type: InstrumentType | None = None
     indicator: str
     comparator: str
     threshold: Decimal
-    is_threshold_based_on_notional: bool
-    triggered_at: datetime
-    triggered_value: Decimal
-    price_components: list[OrderConditionPriceComponent]
+    is_threshold_based_on_notional: bool | None = None
+    triggered_at: datetime | None = None
+    triggered_value: Decimal | None = None
+    price_components: list[OrderConditionPriceComponent] | None = None
 
 
 class OrderRule(TastytradeData):
     """
-    Dataclass that represents an order rule for a complex order.
+    Dataclass containing order rules and their execution state.
     """
 
-    route_after: datetime
-    routed_at: datetime
-    cancel_at: datetime
-    cancelled_at: datetime
-    order_conditions: list[OrderCondition]
+    route_after: datetime | None = None
+    routed_at: datetime | None = None
+    cancel_at: datetime | None = None
+    cancelled_at: datetime | None = None
+    order_conditions: list[OrderCondition] | None = Field(
+        default=None,
+        validation_alias=AliasChoices("order-conditions", "conditions"),
+    )
 
 
 class AdvancedInstructions(TastytradeData):
@@ -310,6 +314,9 @@ class BaseOrder(TastytradeData):
             if effect is not None:
                 data[f"{field}-effect"] = effect.value
                 data[field] = abs(getattr(self, field))
+        rules: dict[str, Any] | None = data.get("rules")
+        if rules is not None and "order-conditions" in rules:
+            rules["conditions"] = rules.pop("order-conditions")
         return data
 
 
@@ -498,7 +505,9 @@ class UnplacedOrder(TastytradeData):
     complex_order_id: str | int | None = None
     complex_order_tag: str | None = None
     preflight_id: str | int | None = None
-    order_rule: OrderRule | None = None
+    order_rule: OrderRule | None = Field(
+        default=None, validation_alias=AliasChoices("order-rule", "rules")
+    )
     source: str | None = None
     #: External identifier for the order, used to track orders across systems
     external_identifier: str | None = None

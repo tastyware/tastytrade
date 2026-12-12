@@ -1,5 +1,5 @@
 from collections.abc import Iterable
-from datetime import date, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Self, cast, overload
 
@@ -737,11 +737,14 @@ class Account(TastytradeData):
         :param start_time:
             the start point for the query. This param is required is time-back
             is not given. If given, will take precedence over time-back.
+            Naive datetimes are interpreted as UTC; aware datetimes are
+            converted to UTC.
         """
         params = {}
         if start_time:
-            # format to Tastytrade DateTime format
-            params = {"start-time": start_time.strftime(TT_DATE_FMT)}
+            if start_time.utcoffset() is None:
+                start_time = start_time.replace(tzinfo=UTC)
+            params = {"start-time": start_time.astimezone(UTC).strftime(TT_DATE_FMT)}
         elif not time_back:
             msg = "Either time_back or start_time must be specified."
             raise TastytradeError(msg)

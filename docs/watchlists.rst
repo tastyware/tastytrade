@@ -6,13 +6,13 @@ To use watchlists you'll need a production session:
 .. code-block:: python
 
    from tastytrade import Session
-   session = Session(user, password)
+   session = Session('client_secret', 'refresh_token')
 
 Let's fetch an existing watchlist:
 
 .. code-block:: python
 
-   from tastytrade.watchlist import PrivateWatchlist
+   from tastytrade.watchlists import PrivateWatchlist
    watchlist = await PrivateWatchlist.get(session, 'MyWatchlist')
    print(watchlist.watchlist_entries)
 
@@ -22,7 +22,7 @@ To add a symbol to the watchlist:
 
 .. code-block:: python
 
-   from tastytrade.instruments import InstrumentType
+   from tastytrade.order import InstrumentType
    watchlist.add_symbol('SPY', InstrumentType.EQUITY)
 
 In this case, the symbol is present locally, but not remotely, so we need to update the remote list:
@@ -43,6 +43,6 @@ You can also fetch public watchlists:
 
 .. code-block:: python
 
-   from tastytrade.watchlist import PublicWatchlist
+   from tastytrade.watchlists import PublicWatchlist
    public_watchlist = await PublicWatchlist.get(session, "Tom's Watchlist")
    print(public_watchlist.watchlist_entries)
