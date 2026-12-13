@@ -56,6 +56,31 @@ To get current order status, you can just call ``get_live_orders``. (The name is
 
 For less recent orders, we can get the full order history with ``get_order_history``.
 
+Safely adjusting orders
+-----------------------
+
+A common pattern when placing orders is some kind of algorithm to "follow" an order, incrementally adjusting the price until you get a fill. The SDK makes this easy with ``follow_order``:
+
+.. code-block:: python
+
+   async def adjust():
+       for _ in range(3):  # total number of attempts (including initial one)
+           yield  # sends the initial order (or replaces the live one)
+           await anyio.sleep(random.uniform(3, 5))  # wait for a fill
+           order.price -= Decimal("0.05")  # adjust the order
+
+   async for placed in account.follow_order(
+       session, order, adjustments=adjust()
+   ):
+       print(placed)
+
+   # if we made it here without errors, we got a fill!
+   print(placed.average_fill_price())
+
+A lot is happening behind the scenes here--the SDK handles transient errors, replacements, and fill tracking for you! All you have to do is define an async generator with this shape, customizing the number of attempts, time to wait for fills between adjustments, and the amount to change the price by (always modifying the order in-place).
+
+If the order is not filled by the time the generator is exhausted, the currently live order will be cancelled.
+
 Complex Orders
 --------------
 

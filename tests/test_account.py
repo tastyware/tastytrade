@@ -10,6 +10,7 @@ from tastytrade.instruments import Equity
 from tastytrade.order import (
     FillInfo,
     LimitOrder,
+    NewOrder,
     NotionalOrder,
     OCOOrder,
     OrderAction,
@@ -235,3 +236,17 @@ async def test_place_oco_order(session: Session, account: Account):
     # test get complex order
     _ = await account.get_complex_order(session, resp2.complex_order.id)
     await account.delete_complex_order(session, resp2.complex_order.id)
+
+
+async def test_follow_order(session: Session, account: Account, new_order: NewOrder):
+    copy = new_order.model_copy(deep=True)
+
+    async def adjust():
+        for _ in range(4):
+            yield
+            await sleep(3)
+            copy.price -= Decimal("0.01")  # type: ignore
+
+    with pytest.raises(TastytradeError, match="fill order in time"):
+        async for placed in account.follow_order(session, copy, adjustments=adjust()):
+            assert placed.price == copy.price

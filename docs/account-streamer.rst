@@ -38,6 +38,10 @@ Probably the most important information the account streamer handles is order fi
         async for order in streamer.listen(PlacedOrder):
             print(order)
 
+.. note::
+
+   The recommended way to track order fills is now :meth:`~tastytrade.account.Account.follow_order`!
+
 Auto-retries
 ------------
 

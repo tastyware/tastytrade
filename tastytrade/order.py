@@ -4,7 +4,6 @@ from decimal import Decimal
 from enum import StrEnum
 from functools import cached_property
 from typing import Any, Generic, Literal, TypeVar
-from uuid import uuid4
 
 from pydantic import (
     AliasChoices,
@@ -296,7 +295,7 @@ class BaseOrder(TastytradeData):
     rules: OrderRule | None = None
     advanced_instructions: AdvancedInstructions | None = None
     #: External identifier for the order, used to track orders across systems
-    external_identifier: str | None = Field(default_factory=lambda: uuid4().hex)
+    external_identifier: str | None = None
     #: controls when/if/how fill happens on the paper API
     behavior: FillBehavior = FillBehavior.IMMEDIATE
     #: specific time the fill should occur on the paper API

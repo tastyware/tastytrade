@@ -1,8 +1,11 @@
-from collections.abc import Iterable
+from collections.abc import AsyncGenerator, Iterable
+from contextlib import aclosing
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Literal, Self, cast, overload
+from uuid import uuid4
 
+from anyio import sleep
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from tastytrade.order import (
@@ -44,6 +47,7 @@ from tastytrade.utils import (
     TastytradeData,
     TastytradeError,
     intuitive_iterable,
+    now_in_new_york,
     set_sign_for,
     today_in_new_york,
 )
@@ -971,6 +975,174 @@ class Account(TastytradeData):
             return PlacedOrderResponse[UnplacedOrder](**data)
         model_class = PLACED_TYPES.get(order.order_type, PlacedOrder)
         return PlacedOrderResponse[model_class](**data)  # type: ignore[valid-type]
+
+    async def _place_order_safe(
+        self,
+        session: Session,
+        order: BaseOrder,
+        *,
+        replaces_id: int | None = None,
+        tries: int = 3,
+    ) -> PlacedOrder:
+        # submit an order and track it through receipt. Use to prevent duplicate orders.
+        order.external_identifier = uuid4().hex
+        start_time = now_in_new_york() - timedelta(seconds=30)
+        try:
+            # most of the time we'd expect this to succeed, making this equivalent to a
+            # normal `[re]place_order` call.
+            if replaces_id:
+                placed = await self.replace_order(
+                    session, replaces_id, cast(NewOrder, order)
+                )
+                return placed
+            else:
+                response = await self.place_order(
+                    session, cast(NewOrder, order), dry_run=False
+                )
+                return response.order
+        except TastytradeError as e:
+            if not e.transient:
+                raise
+        # at this point, the order may have been received! poll for it.
+        for attempt in range(tries):
+            await sleep(attempt**2)
+            try:
+                orders = await self.get_order_history(
+                    session, start_at=start_time, page_offset=None
+                )
+            except Exception:
+                continue
+            for placed in orders:
+                if placed.external_identifier == order.external_identifier:
+                    return placed
+        raise TastytradeError(
+            "Order outcome unknown! Resubmitting could result in duplicate orders."
+        )
+
+    @overload
+    def follow_order(
+        self,
+        session: Session,
+        order: LimitOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedLimitOrder, None]: ...
+
+    @overload
+    def follow_order(
+        self,
+        session: Session,
+        order: StopOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedStopOrder, None]: ...
+
+    @overload
+    def follow_order(
+        self,
+        session: Session,
+        order: StopLimitOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedStopLimitOrder, None]: ...
+
+    @overload
+    def follow_order(
+        self,
+        session: Session,
+        order: NotionalOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedNotionalOrder, None]: ...
+
+    @overload
+    def follow_order(
+        self,
+        session: Session,
+        order: MarketOrder | NewOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedOrder, None]: ...
+
+    async def follow_order(
+        self,
+        session: Session,
+        order: BaseOrder,
+        *,
+        adjustments: AsyncGenerator[None, None],
+    ) -> AsyncGenerator[PlacedOrder, None]:
+        """
+        Place an order and iterate over an async generator, adjusting according to
+        custom logic and checking for fills at each step, finally cancelling if the
+        generator is exhausted.
+
+        For example::
+
+            async def adjust():
+                for _ in range(3):  # total number of attempts (including initial one)
+                    yield  # sends the initial order (or replaces the live one)
+                    await anyio.sleep(random.uniform(3, 5))  # wait for a fill
+                    order.price -= Decimal("0.05")  # adjust the order
+
+            async for placed in account.follow_order(
+                session, order, adjustments=adjust()
+            ):
+                print(placed.id, placed.external_identifier)
+
+            # if we get here with no errors, we got a fill!
+            print(placed)
+
+        :param session: the session to use for the request.
+        :param order: the order to place and adjust.
+        :param adjustments: async generator yielding whenever an order update is ready.
+
+        :yields: orders as they're placed, exits after a fill
+        """
+        previous_id: int | None = None
+        start_time = now_in_new_york() - timedelta(seconds=30)
+        seen_ids: set[str] = set()
+
+        async def check_for_fill() -> PlacedOrder | None:
+            orders = await self.get_order_history(
+                session, start_at=start_time, page_offset=None, per_page=100
+            )
+            return next(
+                (
+                    o
+                    for o in orders
+                    if o.status == OrderStatus.FILLED
+                    and o.external_identifier in seen_ids
+                ),
+                None,
+            )
+
+        async with aclosing(adjustments):
+            async for _ in adjustments:
+                copy = cast(NewOrder, order.model_copy(deep=True))
+                try:
+                    placed = await self._place_order_safe(
+                        session, copy, replaces_id=previous_id
+                    )
+                    previous_id = placed.id
+                    yield placed
+                except TastytradeError as e:
+                    if previous_id is None or "cannot_update_order" not in str(e):
+                        raise
+                # check for fill of either previous or current
+                seen_ids.add(copy.external_identifier)  # type: ignore
+                if filled := await check_for_fill():
+                    yield filled
+                    return
+            # still no fill after adjustments exhausted, try to cancel
+            try:
+                await self.delete_order(session, previous_id)  # type: ignore
+            except TastytradeError as e:
+                if "cannot_update_order" not in str(e):
+                    raise
+            if filled := await check_for_fill():
+                yield filled
+                return
+            raise TastytradeError("Unable to fill order in time!")
 
     async def get_order_buying_power_effect(
         self, session: Session, order: BaseOrder
