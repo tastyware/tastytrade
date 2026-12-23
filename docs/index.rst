@@ -1,5 +1,5 @@
 .. image:: https://readthedocs.org/projects/tastyworks-api/badge/?version=latest
-   :target: https://tastyworks-api.readthedocs.io/en/latest/?badge=latest
+   :target: https://sdk.tastyware.dev/en/latest/?badge=latest
    :alt: Documentation Status
 
 .. image:: https://img.shields.io/pypi/v/tastytrade

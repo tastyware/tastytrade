@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="-12 0 96 96" role="img" aria-label="tastyware logo">
+  <g fill="none" stroke="white" stroke-width="3" stroke-linecap="round">
+    <path d="M11.5 19v12m0 50v12"/>
+    <path d="M60.5 3v12m0 50v12"/>
+  </g>
+  <g fill="white">
+    <rect x="3" y="29" width="17" height="52" rx=".7"/>
+    <rect x="52" y="13" width="17" height="52" rx=".7"/>
+  </g>
+  <g fill="none" stroke="white" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M36 21v9m0 34v9"/>
+    <rect x="28.5" y="30" width="15" height="34" rx=".4"/>
+  </g>
+</svg>

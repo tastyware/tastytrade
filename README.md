@@ -1,4 +1,4 @@
-[![Docs](https://readthedocs.org/projects/tastyworks-api/badge/?version=latest)](https://tastyworks-api.readthedocs.io/en/latest/?badge=latest)
+[![Docs](https://readthedocs.org/projects/tastyworks-api/badge/?version=latest)](https://sdk.tastyware.dev/en/latest/?badge=latest)
 [![PyPI](https://img.shields.io/pypi/v/tastytrade)](https://pypi.org/project/tastytrade)
 [![Downloads](https://static.pepy.tech/badge/tastytrade)](https://pepy.tech/project/tastytrade)
 [![Release)](https://img.shields.io/github/v/release/tastyware/tastytrade?label=release%20notes)](https://github.com/tastyware/tastytrade/releases)
@@ -29,7 +29,7 @@ $ pip install tastytrade
 
 ## Creating a session
 
-A session object is required to authenticate your requests to the Tastytrade API. See [here](https://tastyworks-api.readthedocs.io/en/latest/sessions.html) for information on how to set up an OAuth application.
+A session object is required to authenticate your requests to the Tastytrade API. See [here](https://sdk.tastyware.dev/en/latest/sessions.html) for information on how to set up an OAuth application.
 
 ```python
 from tastytrade import Session
@@ -119,7 +119,7 @@ async with DXLinkStreamer(session) as streamer:
 >>> event_symbol='.SPY260821C360' event_time=0 event_flags=0 index=7657999377268473856 time=1783016924113 sequence=0 price=Decimal('383.872914648466') volatility=Decimal('0.945267732851094') delta=Decimal('0.987555718428321') gamma=Decimal('0.0001239745502605713') theta=Decimal('-0.0836282191559167') rho=Decimal('0.479468024985951') vega=Decimal('0.0886597706581432')
 ```
 
-For more examples, check out the [documentation](https://tastyworks-api.readthedocs.io/en/latest/).
+For more examples, check out the [documentation](https://sdk.tastyware.dev/en/latest/).
 
 ## Disclaimer
 

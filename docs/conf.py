@@ -39,12 +39,16 @@ autodoc_default_options = {"undoc-members": True}
 # -- Options for HTML output -------------------------------------------------
 # https://www.sphinx-doc.org/en/master/usage/configuration.html#options-for-html-output
 html_theme = "sphinx_immaterial"
+html_logo = "img/tastyware-mark.svg"
+html_favicon = "img/favicon.ico"
 html_theme_options = {
     "icon": {
         "repo": "fontawesome/brands/github",
         "edit": "material/file-edit-outline",
     },
-    "site_url": "https://tastyworks-api.rtfd.io",
+    "site_url": os.environ.get(
+        "READTHEDOCS_CANONICAL_URL", "https://sdk.tastyware.dev/en/latest/"
+    ),
     "repo_url": "https://github.com/tastyware/tastytrade",
     "repo_name": "tastytrade",
     "edit_uri": "blob/master/docs",
@@ -109,6 +113,7 @@ html_theme_options = {
     ],
 }
 html_static_path = ["_static"]
+html_js_files = [("logo.js", {"defer": "defer"})]
 
 # -- Options for pydantic -------------------------------------------------
 autodoc_pydantic_model_show_json = True
@@ -117,3 +122,12 @@ autodoc_pydantic_show_field_summary = True
 autodoc_pydantic_model_undoc_members = False
 autodoc_pydantic_model_hide_paramlist = False
 autodoc_pydantic_model_show_config_summary = False
+
+
+def _set_logo_link(app, pagename, templatename, context, doctree):
+    context["config"]["extra"]["homepage"] = "https://tastyware.dev/"
+
+
+def setup(app):
+    # Run after Sphinx Immaterial has populated the navigation context.
+    app.connect("html-page-context", _set_logo_link, priority=900)
